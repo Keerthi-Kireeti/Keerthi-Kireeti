@@ -1,39 +1,21 @@
-from io import BytesIO
+import html
 from pathlib import Path
-
-import requests
-from PIL import Image, ImageOps
 
 
 OUT = Path("keerthi-ascii.svg")
-AVATAR = "https://avatars.githubusercontent.com/u/199803122?v=4"
-RAMP = " .`:-=+*#%@"
+SOURCE = Path("data/ascii-art.txt")
 
 
 def main():
-    response = requests.get(AVATAR, timeout=30)
-    response.raise_for_status()
-    image = Image.open(BytesIO(response.content)).convert("RGB")
-    image = ImageOps.fit(image, (100, 53), method=Image.Resampling.LANCZOS)
-    gray = ImageOps.grayscale(image)
-    pixels = list(gray.getdata())
-
-    width, height = gray.size
-    rows = []
-    for y in range(height):
-        line = ""
-        for x in range(width):
-            value = pixels[y * width + x]
-            line += RAMP[value * (len(RAMP) - 1) // 255]
-        rows.append(line)
+    rows = SOURCE.read_text(encoding="utf-8").splitlines()
 
     lines = []
     for row, text in enumerate(rows):
         delay = row * 0.035
-        escaped = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        escaped = html.escape(text)
         lines.append(
-            f'<text x="14" y="{20 + row * 7}" fill="#c9d1d9" font-family="monospace" '
-            f'font-size="5.5" xml:space="preserve" opacity="0">'
+            f'<text x="8" y="{18 + row * 4.15:.2f}" fill="#c9d1d9" font-family="monospace" '
+            f'font-size="3.2" xml:space="preserve" opacity="0">'
             f'<animate attributeName="opacity" values="0;1" dur=".01s" begin="{delay:.3f}s" fill="freeze"/>'
             f'{escaped}</text>'
         )
